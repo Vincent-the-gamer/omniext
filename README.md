@@ -20,6 +20,7 @@ apply browser-wide.
 - **Bilibili Direct Download** — adds a download entry to Bilibili video pages that lists the direct video and audio links for the page you are on.
 - **WebRTC Network Limiter** — sets Chrome's WebRTC IP policy so a site cannot read your real or local IP.
 - **GitHub Folder Download** - download any sub-folder of GitHub repository.
+- **Repository File Icons** — shows Material icons for files and folders in repository file lists on GitHub, GitLab, Gitee, Gitea and Forgejo, including self-hosted instances.
 - **Network Inspector** - Add card into devtool, providing send request to Postman. 
 
 More features coming soon.
@@ -27,6 +28,18 @@ More features coming soon.
 ## Config Import/Export Support
 
 You can export your config to JSON file. When you update the extension, re-import it back.
+
+## Development
+
+`pnpm install` (or `pnpm icons`) regenerates the Material icon assets from the pinned
+`material-icon-theme` version: the referenced SVGs go to `public/material-icons/`, and the
+name → icon lookup table goes to `features/file-icons/material-icons.generated.ts`. Both are
+gitignored, and `dev` / `build` / `zip` regenerate them before every run.
+
+## Credits
+
+- File and folder icons come from [material-icon-theme](https://github.com/material-extensions/vscode-material-icon-theme) (MIT).
+- Repository provider selectors are adapted from [material-icons-browser-extension](https://github.com/material-extensions/material-icons-browser-extension) (MIT).
 
 ## License
 
