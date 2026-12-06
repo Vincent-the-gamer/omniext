@@ -19,7 +19,13 @@
             <span class="ts__caret" aria-hidden="true">▾</span>
         </button>
 
-        <ul v-if="open" class="ts__menu" role="listbox">
+        <ul
+            v-if="open"
+            ref="menu"
+            class="ts__menu"
+            :class="{ 'ts__menu--up': placement === 'up' }"
+            role="listbox"
+        >
             <li v-for="target in targets" :key="target.id">
                 <button
                     class="ts__option"
@@ -51,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import type { ExportTarget } from "./exporters";
 
 const props = defineProps<{
@@ -63,7 +69,10 @@ const props = defineProps<{
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 const root = ref<HTMLElement | null>(null);
+const menu = ref<HTMLElement | null>(null);
 const open = ref(false);
+/** 菜单默认向下展开；靠近窗口底部时翻到上方，避免被裁掉。 */
+const placement = ref<"down" | "up">("down");
 
 const current = computed(
     () =>
@@ -89,9 +98,25 @@ function onDocumentClick(event: MouseEvent): void {
     }
 }
 
-watch(open, (value) => {
-    if (value) document.addEventListener("click", onDocumentClick);
-    else document.removeEventListener("click", onDocumentClick);
+function place(): void {
+    if (!root.value) return;
+    const rect = root.value.getBoundingClientRect();
+    const menuHeight = menu.value?.offsetHeight ?? 0;
+    const below = window.innerHeight - rect.bottom;
+    const above = rect.top;
+    // 上下都放不下时，选择空间更大的一侧，菜单自身可滚动。
+    placement.value =
+        below < menuHeight + 8 && above > below ? "up" : "down";
+}
+
+watch(open, async (value) => {
+    if (!value) {
+        document.removeEventListener("click", onDocumentClick);
+        return;
+    }
+    document.addEventListener("click", onDocumentClick);
+    await nextTick();
+    place();
 });
 
 onBeforeUnmount(() => {
@@ -164,6 +189,12 @@ onBeforeUnmount(() => {
     border: 1px solid var(--ni-border-strong);
     border-radius: 8px;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.ts__menu--up {
+    top: auto;
+    bottom: calc(100% + 4px);
+    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
 }
 
 .ts__option {
