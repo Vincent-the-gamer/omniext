@@ -280,22 +280,39 @@ const postmanTarget: ExportTarget = {
 };
 
 /* ------------------------------------------------------------------ */
-/* ApiPost（单机版 2.x 原生项目 JSON）                                 */
+/* ApiPost（8.x 原生项目 JSON）                                        */
 /* ------------------------------------------------------------------ */
 
 /**
- * ApiPost 的参数行结构，取自它自己的 cURL/Postman 转换代码：
- * `{param_id, field_type, is_checked, key, value, not_null, description, schema}`。
+ * ApiPost 自己的 ID 都是 14 位十六进制（例如 `3c5542b2fac005`）。导入文件里的
+ * ID 只要稳定唯一就行，但别用 `api_1` 这种自造格式——云端导入会校验字段，
+ * 按它的写法生成更稳妥。
+ */
+function apipostId(seed: string): string {
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < seed.length; index += 1) {
+        hash ^= seed.charCodeAt(index);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    const tail = Math.imul(hash ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+
+    return `${hash.toString(16).padStart(8, "0")}${tail.toString(16).padStart(8, "0").slice(0, 6)}`;
+}
+
+/**
+ * ApiPost 的参数行结构，对照它自己的接口编辑器状态：
+ * `{param_id, description, field_type, is_checked, key, not_null, value}`。
+ *
+ * `field_type` 用的是它的枚举写法（String / Integer / …），小写会被云端拒绝。
  */
 interface ApipostParam {
     param_id: string;
+    description: string;
     field_type: string;
     is_checked: number;
     key: string;
     value: string;
     not_null: number;
-    description: string;
-    schema: { type: string };
 }
 
 function apipostParam(
@@ -305,14 +322,13 @@ function apipostParam(
     index: number,
 ): ApipostParam {
     return {
-        param_id: `${scope}_${index + 1}`,
-        field_type: "string",
+        param_id: apipostId(`${scope}_${index}`),
+        description: "",
+        field_type: "String",
         is_checked: 1,
         key,
         value,
-        not_null: 1,
-        description: "",
-        schema: { type: "string" },
+        not_null: -1,
     };
 }
 
@@ -351,6 +367,7 @@ function apipostAuth() {
             user: "",
             nonce: "",
             extraData: "",
+            default: "",
             delegation: "",
             timestamp: "",
             includePayloadHash: false,
@@ -366,7 +383,7 @@ function apipostAuth() {
         ntlm: {
             username: "",
             password: "",
-            domain: "",
+            entity: "",
             workstation: "",
             disableRetryRequest: false,
         },
@@ -382,19 +399,41 @@ function apipostAuth() {
         oauth1: {
             consumerKey: "",
             consumerSecret: "",
-            signatureMethod: "",
-            addEmptyParamsToSign: false,
-            includeBodyHash: false,
+            signatureMethod: "HMAC-SHA1",
+            addEmptyParamsToSign: true,
+            includeBodyHash: true,
             addParamsToHeader: false,
             disableHeaderEncoding: false,
             realm: "",
-            version: "",
+            version: "1.0",
             nonce: "",
             timestamp: "",
             verifier: "",
             callback: "",
             tokenSecret: "",
             token: "",
+        },
+        oauth2: {
+            addTokenTo: "header",
+            headerPrefix: "Bearer",
+            access_token: "",
+            grant_type: "authorization_code",
+            redirect_uri: "",
+            authUrl: "",
+            accessTokenUrl: "",
+            clientId: "",
+            clientSecret: "",
+            username: "",
+            password: "",
+            challengeAlgorithm: "S256",
+            code_verifier: "Bearer",
+            scope: "",
+            state: "",
+            client_authentication: "header",
+            refreshTokenUrl: "",
+            authRequestParams: [],
+            tokenRequestParams: [],
+            refreshRequestParams: [],
         },
         jwt: {
             addTokenTo: "header",
@@ -419,14 +458,23 @@ function apipostAuth() {
     };
 }
 
-function apipostBody(r: ExportableRequest, scope: string) {
-    if (!r.requestBody) {
+/**
+ * ApiPost 的空 schema 骨架。
+ *
+ * 它编辑器里连“空响应示例”的 schema 都是 `{type, properties, required}` 三件套；
+ * 只给 `type` 时云端导入会判成参数错误（10001）。
+ */
+function apipostEmptySchema() {
+    return { type: "object", properties: {}, required: [] };
+}
+
+function apipostBody(r: ExportableRequest, scope: string) {    if (!r.requestBody) {
         return {
             mode: "none",
             parameter: [],
             raw: "",
             raw_parameter: [],
-            raw_schema: { type: "object" },
+            raw_schema: apipostEmptySchema(),
             binary: null,
         };
     }
@@ -446,7 +494,7 @@ function apipostBody(r: ExportableRequest, scope: string) {
         // 拆成参数行；否则非 JSON 的请求体导入后会变成空 body。
         raw: form ? "" : r.requestBody,
         raw_parameter: [],
-        raw_schema: { type: "object" },
+        raw_schema: apipostEmptySchema(),
         binary: null,
     };
 }
@@ -458,7 +506,7 @@ function apipostBody(r: ExportableRequest, scope: string) {
  * 每条示例带 `expect`（状态码、内容类型、名称、默认标记）和 `raw`。
  * 抓到的响应体直接当示例内容，导入后能在“响应示例”标签里直接看到。
  */
-function apipostResponse(r: ExportableRequest) {
+function apipostResponse(r: ExportableRequest, scope: string) {
     if (!hasResponse(r)) {
         return { example: [], is_check_result: 1 };
     }
@@ -470,7 +518,7 @@ function apipostResponse(r: ExportableRequest) {
     return {
         example: [
             {
-                example_id: "1",
+                example_id: apipostId(`${scope}_example`),
                 expect: {
                     code: String(r.status ?? 200),
                     content_type: isJsonMime(r.responseMimeType ?? "")
@@ -479,7 +527,9 @@ function apipostResponse(r: ExportableRequest) {
                     is_default: 1,
                     mock: "",
                     name,
-                    schema: { type: "object" },
+                    // 和 ApiPost 自己的“空 schema 示例”一致：properties 必须存在，
+                    // 只有 type 的 schema 云端会当成参数错误。
+                    schema: apipostEmptySchema(),
                     verify_type: "schema",
                 },
                 raw: r.responseBody ?? "",
@@ -497,7 +547,7 @@ function apipostApiItem(r: ExportableRequest, index: number) {
     const cookies = parseCookies(r.requestHeaders);
 
     return {
-        target_id: scope,
+        target_id: apipostId(scope),
         target_type: "api",
         parent_id: "0",
         name: `${r.method} ${requestPath(r.url)}`,
@@ -510,7 +560,10 @@ function apipostApiItem(r: ExportableRequest, index: number) {
         protocol: "http/1.1",
         request: {
             header: { parameter: apipostParams(headers, `${scope}_h`) },
-            query: { parameter: apipostParams(url.query, `${scope}_q`) },
+            query: {
+                query_add_equal: 1,
+                parameter: apipostParams(url.query, `${scope}_q`),
+            },
             restful: { parameter: [] },
             cookie: { parameter: apipostParams(cookies, `${scope}_c`) },
             body: apipostBody(r, `${scope}_b`),
@@ -518,10 +571,11 @@ function apipostApiItem(r: ExportableRequest, index: number) {
             pre_tasks: [],
             post_tasks: [],
         },
-        response: apipostResponse(r),
+        response: apipostResponse(r, scope),
         attribute_info: {},
         tags: [],
-        is_force: 0,
+        status: 1,
+        is_force: -1,
     };
 }
 
