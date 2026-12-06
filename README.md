@@ -21,7 +21,7 @@ apply browser-wide.
 - **WebRTC Network Limiter** — sets Chrome's WebRTC IP policy so a site cannot read your real or local IP.
 - **GitHub Folder Download** - download any sub-folder of GitHub repository.
 - **Repository File Icons** — shows Material icons for files and folders in repository file lists on GitHub, GitLab, Gitee, Gitea and Forgejo, including self-hosted instances.
-- **Network Inspector** - Add card into devtool, providing send request to Postman. 
+- **Network Inspector** - Add card into devtool, providing send request to Postman, ApiPost. 
 
 More features coming soon.
 
