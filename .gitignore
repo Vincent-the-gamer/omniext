@@ -27,3 +27,7 @@ web-ext.config.ts
 
 .tmp
 .agents
+
+# 由 `pnpm icons` 从 material-icon-theme 生成，不进版本库
+public/material-icons
+features/file-icons/material-icons.generated.ts

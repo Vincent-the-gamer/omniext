@@ -1,6 +1,7 @@
 import type { FeatureDefinition } from '@/features/types';
 import bilibiliDownload from './bilibili-download';
 import codeViewer from './code-viewer';
+import fileIcons from './file-icons';
 import githubFolderDownload from './github-folder-download';
 import unlockCopy from './unlock-copy';
 import webrtcGuard from './webrtc-guard';
@@ -14,5 +15,6 @@ export const features: readonly FeatureDefinition[] = [
   codeViewer,
   bilibiliDownload,
   githubFolderDownload,
+  fileIcons,
   webrtcGuard,
 ];
