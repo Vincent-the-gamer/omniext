@@ -43,4 +43,4 @@ gitignored, and `dev` / `build` / `zip` regenerate them before every run.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) Copyright (c) 2026-present Vincent-the-gamer
