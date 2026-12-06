@@ -600,9 +600,10 @@
                             <button
                                 class="ni__btn ni__btn--primary"
                                 type="button"
-                                @click="sendCurrent"
+                                :disabled="outgoing.length === 0"
+                                @click="sendSelected"
                             >
-                                {{ t("devtools-send") }}
+                                {{ sendLabel }}
                             </button>
                         </div>
                     </footer>
@@ -1531,15 +1532,12 @@ function downloadExport(list: NetRequest[], filenameStem: string): void {
     URL.revokeObjectURL(url);
 }
 
-/** 顶部的发送按钮：勾选的多选一起发，没勾选时发当前查看的请求。 */
+/**
+ * 两个发送按钮共用一套逻辑：勾选的多选一起发，没勾选时发当前查看的请求。
+ * 导出文件名固定用 network-capture，避免“看起来只导出一条”的误解。
+ */
 function sendSelected(): void {
     downloadExport(outgoing.value, "network-capture");
-}
-
-/** 详情面板的发送按钮：只发当前查看的请求，文件单独命名。 */
-function sendCurrent(): void {
-    if (!selected.value) return;
-    downloadExport([selected.value], "request");
 }
 
 function exportAll(): void {
