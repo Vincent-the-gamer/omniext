@@ -4,6 +4,8 @@ import { startFeatureHost } from '@/features/host';
 import '@/assets/viewer.css';
 // B 站直链下载的入口按钮与面板，同样只命中 `oe-bili-` 前缀的类名。
 import '@/assets/bilibili.css';
+// Tripo 模型抓取的浮动胶囊与面板，只命中 `oe-tripo-` 前缀的类名。
+import '@/assets/tripo.css';
 
 /**
  * 所有功能共用的内容脚本入口。

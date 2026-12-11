@@ -11,3 +11,4 @@ minimumReleaseAgeExclude:
   - knip@6.47.0 || 6.48.0 || 6.52.0
   - vue@3.5.46
   - '@types/chrome@0.3.10'
+  - '@types/node@26.6.12'
