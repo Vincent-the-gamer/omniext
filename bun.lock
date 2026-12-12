@@ -11,7 +11,7 @@
         "@types/chrome": "^0.3.10",
         "@types/node": "^26.6.12",
         "@wxt-dev/module-vue": "^1.0.3",
-        "knip": "6.54.0",
+        "knip": "^6.54.0",
         "material-icon-theme": "5.40.0",
         "taze": "^21.3.0",
         "typescript": "^7.0.2",
