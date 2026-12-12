@@ -5,15 +5,16 @@
   "private": true,
   "description": "Omnipotent browser extension.",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
-    "dev": "node scripts/build-material-icons.mjs && wxt",
-    "dev:firefox": "node scripts/build-material-icons.mjs && wxt -b firefox",
-    "build": "node scripts/build-material-icons.mjs && wxt build",
-    "build:firefox": "node scripts/build-material-icons.mjs && wxt build -b firefox",
-    "zip": "node scripts/build-material-icons.mjs && wxt zip",
-    "zip:firefox": "node scripts/build-material-icons.mjs && wxt zip -b firefox",
-    "icons": "node scripts/build-material-icons.mjs",
-    "postinstall": "wxt prepare && node scripts/build-material-icons.mjs",
+    "dev": "bun scripts/build-material-icons.mjs && wxt",
+    "dev:firefox": "bun scripts/build-material-icons.mjs && wxt -b firefox",
+    "build": "bun scripts/build-material-icons.mjs && wxt build",
+    "build:firefox": "bun scripts/build-material-icons.mjs && wxt build -b firefox",
+    "zip": "bun scripts/build-material-icons.mjs && wxt zip",
+    "zip:firefox": "bun scripts/build-material-icons.mjs && wxt zip -b firefox",
+    "icons": "bun scripts/build-material-icons.mjs",
+    "postinstall": "wxt prepare && bun scripts/build-material-icons.mjs",
     "dep": "taze major -I",
     "knip": "knip"
   },
@@ -29,7 +30,7 @@
     "taze": "^21.3.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "web-ext": "^10.9.0",
+    "web-ext": "^10.10.0",
     "wxt": "^0.21.5"
   }
 }

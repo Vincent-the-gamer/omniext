@@ -11,31 +11,46 @@
  *
  * 图标集本身是 MIT，随包再附一份 LICENSE。
  *
- * 用法：`pnpm icons`（dev / build / postinstall 都会自动前置执行）。
+ * 用法：`bun run icons`（dev / build / postinstall 都会自动前置执行）。
  */
 
-import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
-import packageJson from 'material-icon-theme/package.json' with { type: 'json' };
+import {
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import packageJson from "material-icon-theme/package.json" with { type: "json" };
 
-const rootDir = fileURLToPath(new URL('..', import.meta.url));
-const packageDir = path.dirname(fileURLToPath(import.meta.resolve('material-icon-theme/package.json')));
-const manifestPath = path.join(packageDir, 'dist', 'material-icons.json');
-const iconsDir = path.join(packageDir, 'icons');
-const outputDir = path.join(rootDir, 'public', 'material-icons');
-const generatedModule = path.join(rootDir, 'features', 'file-icons', 'material-icons.generated.ts');
+const rootDir = fileURLToPath(new URL("..", import.meta.url));
+const packageDir = path.dirname(
+  fileURLToPath(import.meta.resolve("material-icon-theme/package.json")),
+);
+const manifestPath = path.join(packageDir, "dist", "material-icons.json");
+const iconsDir = path.join(packageDir, "icons");
+const outputDir = path.join(rootDir, "public", "material-icons");
+const generatedModule = path.join(
+  rootDir,
+  "features",
+  "file-icons",
+  "material-icons.generated.ts",
+);
 
 /** 生成物里写死的自检样本：数据源一升级就能立刻发现映射被改坏。 */
 const SAMPLES = [
-  ['package.json', 'nodejs.svg'],
-  ['index.ts', 'typescript.svg'],
-  ['app.vue', 'vue.svg'],
-  ['readme.md', 'readme.svg'],
-  ['dockerfile', 'docker.svg'],
-  ['.gitignore', 'git.svg'],
+  ["package.json", "nodejs.svg"],
+  ["index.ts", "typescript.svg"],
+  ["app.vue", "vue.svg"],
+  ["readme.md", "readme.svg"],
+  ["dockerfile", "docker.svg"],
+  [".gitignore", "git.svg"],
 ];
 
 function fail(message) {
@@ -46,14 +61,16 @@ function fail(message) {
 if (!existsSync(manifestPath)) {
   fail(
     `找不到 ${manifestPath}。\n` +
-      'material-icon-theme 的版本可能变了（dist/material-icons.json 是它的预生成清单）。\n' +
-      '先跑 pnpm install；若仍然缺失，检查 package.json 里锁定的版本。',
+      "material-icon-theme 的版本可能变了（dist/material-icons.json 是它的预生成清单）。\n" +
+      "先跑 bun install；若仍然缺失，检查 package.json 里锁定的版本。",
   );
 }
 
-const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 const definitions = manifest.iconDefinitions ?? {};
-const availableIcons = new Set((await readdir(iconsDir)).filter((file) => file.endsWith('.svg')));
+const availableIcons = new Set(
+  (await readdir(iconsDir)).filter((file) => file.endsWith(".svg")),
+);
 
 /**
  * 图标 id → 图标文件名。
@@ -61,7 +78,7 @@ const availableIcons = new Set((await readdir(iconsDir)).filter((file) => file.e
  */
 function iconFile(id) {
   const iconPath = definitions[id]?.iconPath;
-  if (typeof iconPath !== 'string') return null;
+  if (typeof iconPath !== "string") return null;
 
   const file = path.basename(iconPath);
   return availableIcons.has(file) ? file : null;
@@ -81,7 +98,7 @@ function resolveTable(table) {
 
   for (const [name, id] of Object.entries(table ?? {})) {
     const key = name.toLowerCase();
-    if (key === '') continue;
+    if (key === "") continue;
 
     const file = iconFile(id);
     if (file === null) {
@@ -105,15 +122,21 @@ const fileExtensions = resolveTable(manifest.fileExtensions);
 const folderNames = resolveTable(manifest.folderNames);
 const folderNamesExpanded = resolveTable(manifest.folderNamesExpanded);
 const defaults = {
-  file: iconFile(manifest.file) ?? 'file.svg',
-  folder: iconFile(manifest.folder) ?? 'folder.svg',
-  folderOpen: iconFile(manifest.folderExpanded) ?? 'folder-open.svg',
+  file: iconFile(manifest.file) ?? "file.svg",
+  folder: iconFile(manifest.folder) ?? "folder.svg",
+  folderOpen: iconFile(manifest.folderExpanded) ?? "folder-open.svg",
 };
 
-const payload = { fileNames, fileExtensions, folderNames, folderNamesExpanded, defaults };
+const payload = {
+  fileNames,
+  fileExtensions,
+  folderNames,
+  folderNamesExpanded,
+  defaults,
+};
 const payloadJson = JSON.stringify(payload);
 const payloadGzip = gzipSync(payloadJson, { level: 9 });
-const payloadBase64 = payloadGzip.toString('base64');
+const payloadBase64 = payloadGzip.toString("base64");
 
 const version = packageJson.version;
 
@@ -131,18 +154,21 @@ export const ICON_MAP_GZIP_BASE64 =
 const problems = [];
 
 for (const [name, expected] of SAMPLES) {
-  const actual = fileNames[name] ?? fileExtensions[name.split('.').pop()];
-  if (actual !== expected) problems.push(`${name}: 期望 ${expected}，实际 ${actual ?? '无'}`);
+  const actual = fileNames[name] ?? fileExtensions[name.split(".").pop()];
+  if (actual !== expected)
+    problems.push(`${name}: 期望 ${expected}，实际 ${actual ?? "无"}`);
 }
 
-if (folderNames.src !== 'folder-src.svg') {
-  problems.push(`src: 期望 folder-src.svg，实际 ${folderNames.src ?? '无'}`);
+if (folderNames.src !== "folder-src.svg") {
+  problems.push(`src: 期望 folder-src.svg，实际 ${folderNames.src ?? "无"}`);
 }
-if (folderNamesExpanded.src !== 'folder-src-open.svg') {
-  problems.push(`src(展开): 期望 folder-src-open.svg，实际 ${folderNamesExpanded.src ?? '无'}`);
+if (folderNamesExpanded.src !== "folder-src-open.svg") {
+  problems.push(
+    `src(展开): 期望 folder-src-open.svg，实际 ${folderNamesExpanded.src ?? "无"}`,
+  );
 }
 
-if (problems.length > 0) fail(`映射自检失败：\n  ${problems.join('\n  ')}`);
+if (problems.length > 0) fail(`映射自检失败：\n  ${problems.join("\n  ")}`);
 
 // 先清掉上一次的产物再重写：只动这个 gitignored 目录，避免残留旧版本图标。
 await rm(outputDir, { recursive: true, force: true });
@@ -160,10 +186,13 @@ for (const file of referenced) {
   await copyFile(path.join(iconsDir, file), path.join(outputDir, file));
 }
 
-await copyFile(path.join(packageDir, 'LICENSE'), path.join(outputDir, 'LICENSE'));
+await copyFile(
+  path.join(packageDir, "LICENSE"),
+  path.join(outputDir, "LICENSE"),
+);
 
 await mkdir(path.dirname(generatedModule), { recursive: true });
-await writeFile(generatedModule, generatedSource, 'utf8');
+await writeFile(generatedModule, generatedSource, "utf8");
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 
@@ -182,5 +211,5 @@ console.log(
       payloadBase64.length,
     )}`,
     `  跳过：无图标 ${missingIcons} 条，大小写冲突 ${collisions} 条`,
-  ].join('\n'),
+  ].join("\n"),
 );

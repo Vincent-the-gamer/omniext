@@ -32,7 +32,7 @@ You can export your config to JSON file. When you update the extension, re-impor
 
 ## Development
 
-`pnpm install` (or `pnpm icons`) regenerates the Material icon assets from the pinned
+`bun install` (or `bun run icons`) regenerates the Material icon assets from the pinned
 `material-icon-theme` version: the referenced SVGs go to `public/material-icons/`, and the
 name → icon lookup table goes to `features/file-icons/material-icons.generated.ts`. Both are
 gitignored, and `dev` / `build` / `zip` regenerate them before every run.
