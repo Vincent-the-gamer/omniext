@@ -18,6 +18,7 @@ apply browser-wide.
 - **Unlock Copy Restrictions** — restores selecting, copying and right-clicking on sites that block them.
 - **Code Viewer** — pretty-prints JSON pages and highlights JavaScript, TypeScript and shell scripts opened as plain text, all in one layout.
 - **Bilibili Direct Download** — adds a download entry to Bilibili video pages that lists the direct video and audio links for the page you are on.
+- **Cloud Drive Direct Links** — adds a floating button on supported cloud drive pages (and a direct-link button next to each file row on Baidu Netdisk) that resolves direct download links for selected or chosen files on Baidu Netdisk, Aliyun Drive / Alipan, Tianyi Cloud, Xunlei Cloud, Quark Cloud Drive and China Mobile Cloud, ready to copy without launching any download tool.
 - **WebRTC Network Limiter** — sets Chrome's WebRTC IP policy so a site cannot read your real or local IP.
 - **GitHub Folder Download** - download any sub-folder of GitHub repository.
 - **Tripo Model Capture** — captures the 3D models a Tripo page actually loads and saves them individually or as a ZIP.

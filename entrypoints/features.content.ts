@@ -6,6 +6,8 @@ import '@/assets/viewer.css';
 import '@/assets/bilibili.css';
 // Tripo 模型抓取的浮动胶囊与面板，只命中 `oe-tripo-` 前缀的类名。
 import '@/assets/tripo.css';
+// 网盘直链解析的浮动入口与直链面板，只命中 `oe-pan-` 前缀的类名。
+import '@/assets/panlink.css';
 
 /**
  * 所有功能共用的内容脚本入口。
