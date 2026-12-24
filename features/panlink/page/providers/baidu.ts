@@ -32,9 +32,34 @@ const AJAX_HEADERS = {
   'x-requested-with': 'XMLHttpRequest',
 };
 
-/** 网页里每个请求都带一个唯一的 dp-logid，避免被浏览器缓存命中。 */
+/**
+ * 网页里每个请求都带一个唯一的纯数字 dp-logid，避免被缓存命中。
+ * 形状与页面保持一致：6 位会话号 + 00 + 8 位用户号 + 4 位递增序号。
+ */
+let logSequence = 0;
+
+function randomNumber(digits: number): string {
+  const min = 10 ** (digits - 1);
+  const span = 9 * min;
+  return String(Math.floor(Math.random() * span) + min);
+}
+
 function logId(): string {
-  return `${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
+  logSequence = (logSequence + 1) % 10000;
+  return `${randomNumber(6)}00${randomNumber(8)}${String(logSequence).padStart(4, '0')}`;
+}
+
+/** 百度对失效签名返回 errno 112/113，原始提示是 expired time error。 */
+const EXPIRED_ERRNOS = new Set([112, 113]);
+
+function isExpiredError(errno: number, message: string): boolean {
+  return EXPIRED_ERRNOS.has(errno) || /expired|过期/i.test(message);
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
 }
 
 /** 与网页自身的 Base64 实现保持一致（按字符低字节编码）。 */
@@ -301,11 +326,17 @@ async function readSignature(): Promise<SignatureOutcome> {
   return { signature: { sign, timestamp, vip: readVipType() } };
 }
 
-async function downloadFiles(files: readonly BaiduFile[]): Promise<ResolveResult> {
-  const outcome = await readSignature();
-  if ('failure' in outcome) return outcome.failure;
+interface DownloadOutcome {
+  result: ResolveResult;
+  /** 百度把签名时间戳失效报成 expired time error；换一份新签名重试可能成功。 */
+  expired: boolean;
+}
 
-  const { sign, timestamp, vip } = outcome.signature;
+async function requestDownload(
+  files: readonly BaiduFile[],
+  signature: BaiduSignature,
+): Promise<DownloadOutcome> {
+  const { sign, timestamp, vip } = signature;
   const params = new URLSearchParams({
     fidlist: JSON.stringify(files.map((file) => file.rawFsId)),
     type: 'dlink',
@@ -319,18 +350,22 @@ async function downloadFiles(files: readonly BaiduFile[]): Promise<ResolveResult
   const response = await fetchJson<UnknownRecord>(`${DOWNLOAD_URL}?${params.toString()}`, {
     method: 'GET',
     headers: AJAX_HEADERS,
+    cache: 'no-store',
   });
-  if (response.status === 401 || response.status === 403) return fail('login');
+  if (response.status === 401 || response.status === 403) {
+    return { result: fail('login'), expired: false };
+  }
 
   const data = response.data;
   const errno = Number(data.errno);
   if (errno === -6 || errno === 3 || errno === 4 || errno === -4 || errno === -5) {
-    return fail('login');
+    return { result: fail('login'), expired: false };
   }
   if (errno !== 0) {
     const message = textOf(data.show_msg) || textOf(data.errmsg);
-    const detail = message || (Number.isFinite(errno) ? `errno ${errno}` : `HTTP ${response.status}`);
-    return fail('failed', detail);
+    const code = Number.isFinite(errno) ? `errno ${errno}` : `HTTP ${response.status}`;
+    const detail = message === '' ? code : `${message} (${code})`;
+    return { result: fail('failed', detail), expired: isExpiredError(errno, message) };
   }
 
   const rawEntries = Array.isArray(data.dlink)
@@ -359,8 +394,32 @@ async function downloadFiles(files: readonly BaiduFile[]): Promise<ResolveResult
     links.push({ name: file.name, size: file.size, url });
   }
 
-  if (links.length === 0) return fail('failed');
-  return { ok: true, items: links };
+  if (links.length === 0) return { result: fail('failed'), expired: false };
+  return { result: { ok: true, items: links }, expired: false };
+}
+
+/** 每次解析都重新取签名；万一百度返回签名过期，稍等后换新签名再试一次。 */
+async function downloadFiles(files: readonly BaiduFile[]): Promise<ResolveResult> {
+  const maxAttempts = 2;
+  const retryDelayMs = 1000;
+  let lastFailure: ResolveResult = fail('failed');
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (attempt > 0) await wait(retryDelayMs);
+
+    const outcome = await readSignature();
+    if ('failure' in outcome) {
+      lastFailure = outcome.failure;
+      if (!outcome.failure.ok && outcome.failure.reason === 'login') return outcome.failure;
+      continue;
+    }
+
+    const download = await requestDownload(files, outcome.signature);
+    if (download.result.ok || !download.expired) return download.result;
+    lastFailure = download.result;
+  }
+
+  return lastFailure;
 }
 
 export async function resolveBaidu(): Promise<ResolveResult> {
