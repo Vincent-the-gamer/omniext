@@ -4,9 +4,6 @@
     <p>Omnipotent browser extension.</p>
 </div>
 
-> [!WARNING]
-> This repo is in active development for now.
-
 ## Abilities
 
 Omniext keeps a few small fixes in one extension. Every feature has its own switch
