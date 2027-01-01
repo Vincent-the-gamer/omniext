@@ -6,7 +6,9 @@ export default defineConfig({
   manifest: {
     name: 'Omniext',
     description: 'Omnipotent browser extension.',
-    permissions: ['storage', 'privacy'],
+    permissions: ['storage', 'privacy', 'scripting'],
+    // 动态登记 / 补注入导航守卫脚本需要访问所有站点的权限。
+    host_permissions: ['<all_urls>'],
     // 内容脚本要把产品图标放进页面顶栏；页面侧的请求必须显式声明。
     web_accessible_resources: [
       {
