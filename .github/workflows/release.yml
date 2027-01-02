@@ -23,7 +23,7 @@ jobs:
       FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
       FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -56,12 +56,10 @@ jobs:
       - name: Submit to Firefox Add-ons
         if: env.FIREFOX_EXTENSION_ID != '' && !contains(github.ref_name, '-')
         run: >-
-          bunx wxt submit
-          --firefox-zip .output/*-firefox.zip
-          --firefox-sources-zip .output/*-sources.zip
+          bunx wxt submit --firefox-zip .output/*-firefox.zip --firefox-sources-zip .output/*-sources.zip
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             .output/*-chrome.zip
