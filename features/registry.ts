@@ -3,6 +3,7 @@ import bilibiliDownload from './bilibili-download';
 import codeViewer from './code-viewer';
 import fileIcons from './file-icons';
 import githubFolderDownload from './github-folder-download';
+import navigationGuard from './navigation-guard';
 import panlink from './panlink';
 import tripoModelCapture from './tripo-model-capture';
 import unlockCopy from './unlock-copy';
@@ -17,6 +18,7 @@ export const features: readonly FeatureDefinition[] = [
   codeViewer,
   bilibiliDownload,
   githubFolderDownload,
+  navigationGuard,
   panlink,
   tripoModelCapture,
   fileIcons,

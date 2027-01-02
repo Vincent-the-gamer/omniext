@@ -34,11 +34,11 @@ Scratch lives in `.tmp/` at the project root — one directory, already gitignor
 
 ## Project Map
 
-Omniext is a browser extension built with WXT, Vue 3, TypeScript and Bun. `wxt.config.ts` holds the manifest (permissions `storage`, `privacy`; web-accessible `icon/32.png`, `material-icons/*.svg`, `bilibili-page.js`). `#imports` is WXT's generated import alias; `tsconfig.json` extends `.wxt/tsconfig.json`.
+Omniext is a browser extension built with WXT, Vue 3, TypeScript and Bun. `wxt.config.ts` holds the manifest (permissions `storage`, `privacy`, `scripting`; host permission `<all_urls>`; web-accessible `icon/32.png`, `material-icons/*.svg`, `bilibili-page.js`). `#imports` is WXT's generated import alias; `tsconfig.json` extends `.wxt/tsconfig.json`.
 
 ### Runtime architecture
 
-- `entrypoints/background.ts` — service worker. Applies each feature's `applySettings` on startup and storage changes; answers `omniext:browser-state` requests using `readBrowserState`.
+- `entrypoints/background.ts` — service worker. Applies each feature's `applySettings` / `applyBackground` on startup and storage changes; answers `omniext:browser-state` requests using `readBrowserState` and injects the navigation guard into live tabs on request.
 - `entrypoints/features.content.ts` — the single all-sites, all-frames, `document_start` content script. Imports `assets/{viewer,bilibili,tripo,panlink}.css` and calls `startFeatureHost()`.
 - `features/host.ts` — content-script host. Creates a runtime for every registered feature with `createRuntime`, activates it at `document_start` before settings load, watches each feature's settings for live toggles, and answers `omniext:page-info` from the top frame.
 - `features/types.ts` — `FeatureDefinition`, `FeatureRuntime`, `FeatureOption`, `BrowserState` contracts.
@@ -46,12 +46,14 @@ Omniext is a browser extension built with WXT, Vue 3, TypeScript and Bun. `wxt.c
 - `entrypoints/tripo-page.content.ts` — Tripo MAIN-world content script; installs the page bridge.
 - `entrypoints/panlink-page.content.ts` — MAIN-world content script on the supported cloud drive hosts; installs the panlink page bridge.
 - `entrypoints/bilibili-page.ts` — unlisted script injected into Bilibili pages in the MAIN world; installs the page bridge.
+- `entrypoints/navigation-guard.ts` — unlisted MAIN-world guard script, dynamically registered by the background from the `navigation-guard` domain rules and injected into already-open tabs on toggle.
 
 ### Features (`features/`)
 
 Each page feature exports a `FeatureDefinition` from `index.ts`, is registered in `features/registry.ts`, and implements `createRuntime(context)`. All features default to `defaultEnabled: false`.
 
 - `unlock-copy/` — `runtime.ts` intercepts copy/cut/contextmenu/drag/select events in capture phase before page scripts and overrides `user-select`.
+- `navigation-guard/` — blocks script-initiated redirects, popups and synthetic clicks on configured domains. `entrypoints/navigation-guard.ts` is the MAIN-world guard (`document_start`), `guard.ts` patches `window.open`, Navigation API, synthetic link/submit clicks and scripted form submits, `runtime.ts` toggles the guard live and asks the background to inject it into open tabs, and `background.ts` + `registration.ts` maintain the dynamic content script registration from the feature's domain rules.
 - `code-viewer/` — `runtime.ts` detects plain-text source documents via `utils/text-document.ts`; `json.ts` formats JSON preserving numeric literals; `highlight.ts` highlights JS/shell; `view.ts` renders the viewer.
 - `bilibili-download/` — Bilibili video-page direct-link download. `runtime.ts` + `view.ts` handle the overlay entry/panel; `protocol.ts` defines the `window.postMessage` contract; `page-bridge.ts` runs in the page world (reads `window.__playinfo__`, `playinfo.ts`, fetches CDN with page credentials); `mux.ts` merges DASH video/audio into MP4 in-browser.
 - `github-folder-download/` — `runtime.ts` adds a fixed bottom-right button on GitHub `/tree/…` folder views; loads `download-directory.github.io` in a hidden iframe to produce the ZIP.

@@ -103,6 +103,13 @@ export interface FeatureDefinition {
    */
   applySettings?: (settings: FeatureSettings) => void;
   /**
+   * 可选：只在后台执行的浏览器级同步（例如按域名登记内容脚本）。
+   *
+   * 后台会在启动时以及每次设置变化时调用它；界面保存设置时不会调用，
+   * 避免多个页面同时改登记表。调用时传入归一化后的设置。
+   */
+  applyBackground?: (settings: FeatureSettings) => void | Promise<void>;
+  /**
    * 可选：读取浏览器里该功能对应的真实状态（见 `BrowserState`）。
    *
    * 界面用它确认全局设置是否真的落地：浏览器没有这个 API、或者这个值被
